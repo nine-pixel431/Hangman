@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html>
+<head><title>Just Hangman</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/open-dyslexic-regular.min.css">
+<style>
+    :root {
+        --bg: #07111f;
+        --panel: #0b1728;
+        --accent: #00ff00;
+        --text: #f4f4f4;
+        --note: #ff5f1f;
+    }
+    html {
+        min-height: 100%;
+        background: var(--bg);
+    }
+    body {
+        max-width: 720px;
+        margin: 0 auto;
+        min-height: 100%;
+        padding: 32px 24px;
+        background: var(--bg);
+        color: var(--text);
+        font-family: {% if dyslexic_font %}'OpenDyslexicRegular', sans-serif{% else %}'Tahoma', monospace{% endif %};
+        font-size: {{ size }};
+        letter-spacing: {% if dyslexic_font %}0.08em{% else %}normal{% endif %};
+        }
+    input, select, button {
+        background: transparent;
+        color: var(--text);
+        font-family: inherit;
+        border: 0;
+        border-bottom: 1px solid rgba(244, 244, 244, 0.24);
+        padding: 10px;
+        font-size: {{ size }};
+    }
+    button {
+        background: var(--panel);
+        color: var(--accent);
+        border-bottom: 0;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    input:focus, select:focus, button:focus-visible {
+        outline: 2px solid rgba(0, 255, 0, 0.24);
+        outline-offset: 2px;
+    }
+    select {
+        background: var(--bg);
+    }
+    p {
+        font-family: inherit;
+        color: var(--note);
+        font-size: {{ size }};
+    }
+    pre {
+        color: var(--accent);
+        font-family: 'Tahoma', monospace;
+        font-size: {{ size }};
+        line-height: 1.2;
+        display: inline-block;
+        text-align: left;
+        margin: 10px auto;
+    }
+    .dyslexia-toggle {
+        position: fixed;
+        top: 15px;
+        left: 15px;
+        margin: 0;
+    }
+    label, option, select, h1, h2, h3 {font-family: inherit;}
+    h1, h2, h3, label {
+        color: var(--text);
+    }
+    hr {
+        border: 0;
+        border-top: 1px solid rgba(244, 244, 244, 0.14);
+        margin-top: 24px;
+    }
+</style>
+
+</head>
+<body style="text-align: center;">
+    <h1>Just Hangman</h1>
+    <form method="POST" class="dyslexia-toggle">
+        <button type="submit" name="toggle_dyslexic" value="1">
+            {% if dyslexic_font %}Use Default Font{% else %}Use Dyslexic Font{% endif %}
+        </button>
+    </form>
+    {% if state == 'setup' %}
+        <form method="POST">
+        <label>Size:</label>
+        <select name="size_choice">
+            {% if size == '14px' %}
+            <option value="14px" selected>Small (14px)</option>
+            {% else %}
+            <option value="14px">Small (14px)</option>
+            {% endif %}
+
+            {% if size == '17px' %}
+            <option value="17px" selected>Medium (17px)</option>
+            {% else %}
+            <option value="17px">Medium (17px)</option>
+            {% endif %}
+
+            {% if size == '32px' %}
+            <option value="32px" selected>Large (32px)</option>
+            {% else %}
+            <option value="32px">Large (32px)</option>
+            {% endif %}
+        </select>
+
+        <button type="submit">Update Style</button>
+    </form>
+        <h3>Player 1: Set the Game</h3>
+        <form method="POST">
+            <input type="text" name="word" placeholder="Enter word" required><br><br>
+            <input type="text" name="category" placeholder="Enter category" required><br><br>
+            <button type="submit" name="setup_game" value="1">Start Game</button>
+        </form>
+
+    {% else %}
+        <h3>Category: {{ session['cat'] }}</h3>
+        <pre>{{ figure }}</pre>
+        <h2 style="letter-spacing: 10px;">{{ " ".join(session['dash']) }}</h2>
+        <p>Lives left: {{ session['lives'] }}</p>
+        <p>{{ session['d'] }}</p>
+
+        {% if state == 'play' %}
+            <form method="POST">
+                <input type="text" name="letter" maxlength="1" required autofocus>
+                <button type="submit" name="guess" value="1">Guess</button>
+            </form>
+        {% elif state == 'win' %}
+            <h2 style="color: green;">YOU WIN!</h2>
+        {% elif state == 'lose' %}
+            <h2 style="color: red;">GAME OVER. The word was: {{ session['word'] }}</h2>
+        {% endif %}
+
+        <br><form method="POST"><button type="submit" name="reset" value="1">New Game</button></form>
+    {% endif %}
+<p>This is hangman, regular hangman. Not fancy, no plot twists, just hangman.</p>
+    <p>A normal hangman game</p>
+<p>RULES:</p>
+<p>A player has to enter a word and its category, and another has to guess the word by entering letters. The player has 5 wrong guesses.</p>
+<p>Each time they guess wrong, they lose a life.</p>
+<p>Good Luck!</p>
+<hr>
+
+</body>
+</html>

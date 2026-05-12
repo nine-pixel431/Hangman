@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:background="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Just Hangman</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/open-dyslexic-regular.min.css">
+    <style>
+        :root {
+            --bg: #07111f;
+            --panel: #0b1728;
+            --accent: #00ff00;
+            --text: #f4f4f4;
+            --note: #ff5f1f;
+        }
+
+        html {
+            height: 100%;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100dvh;
+            padding: 24px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: Tahoma, monospace;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow: hidden;
+        }
+
+        body.dyslexic {
+            font-family: "OpenDyslexicRegular", sans-serif;
+            letter-spacing: 0.08em;
+        }
+
+        .container {
+            width: min(720px, 100%);
+            max-height: calc(100vh - 48px);
+            max-height: calc(100dvh - 48px);
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-y;
+            scrollbar-gutter: stable;
+            padding: 8px 0 32px;
+        }
+
+        h1, h2, h3, p, label {
+            margin-top: 0;
+        }
+
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .tagline {
+            color: var(--note);
+        }
+
+        .panel {
+            margin: 20px 0;
+            padding: 20px 0;
+            border-top: 1px solid rgba(244, 244, 244, 0.14);
+            background: transparent;
+        }
+
+        form {
+            margin: 0;
+        }
+
+        .stack {
+            display: grid;
+            gap: 12px;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 12px;
+            border: 0;
+            border-radius: 0;
+            border-bottom: 1px solid rgba(244, 244, 244, 0.24);
+            background: transparent;
+            color: var(--text);
+            font: inherit;
+        }
+
+        button {
+            border-bottom: 0;
+            border-radius: 6px;
+            background: var(--panel);
+            color: var(--accent);
+            cursor: pointer;
+        }
+
+        input:focus, select:focus, button:focus-visible {
+            outline: 2px solid rgba(0, 255, 0, 0.24);
+            outline-offset: 2px;
+        }
+
+        select {
+            background: var(--bg);
+        }
+
+        .top-row button {
+            width: auto;
+        }
+
+        .inline {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+        }
+
+        .inline button {
+            width: auto;
+            min-width: 96px;
+        }
+
+        .word {
+            font-size: 1.7em;
+            font-weight: 700;
+            letter-spacing: 0.35em;
+            text-align: center;
+            word-break: break-word;
+        }
+
+        .figure {
+            margin: 0 auto 16px;
+            display: inline-block;
+            white-space: pre;
+            text-align: left;
+            color: var(--accent);
+            font-family: "Courier New", monospace;
+            line-height: 1.2;
+        }
+
+        .status, .rules {
+            color: var(--note);
+        }
+
+        .rules {
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(244, 244, 244, 0.14);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .footer-note {
+            margin-top: 18px;
+            font-size: 0.95em;
+            opacity: 0.9;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 12px;
+            }
+
+            .container {
+                padding: 6px 0 24px;
+                max-height: calc(100vh - 24px);
+                max-height: calc(100dvh - 24px);
+            }
+
+            .inline {
+                grid-template-columns: 1fr;
+            }
+
+            .top-row button, .inline button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body background:#003366>
+    <main class="container">
+        <div class="top-row">
+            <div>
+                <h1>Just Hangman</h1>
+                <p class="tagline">Regular hangman. No plot twists. Just hangman.</p>
+            </div>
+            <button id="toggleFont" type="button">Use Dyslexic Font</button>
+        </div>
+
+        <section class="panel stack">
+            <label for="sizeChoice">Text Size</label>
+            <select id="sizeChoice">
+                <option value="14px">Small (14px)</option>
+                <option value="17px" selected>Medium (17px)</option>
+                <option value="32px">Large (32px)</option>
+            </select>
+        </section>
+
+        <section id="setupScreen" class="panel stack">
+            <h3>Player 1: Set the Game</h3>
+            <input id="wordInput" type="password" placeholder="Enter word" autocomplete="off" required>
+            <input id="categoryInput" type="text" placeholder="Enter category" autocomplete="off" required>
+            <button id="startGame" type="button">Start Game</button>
+            <p class="footer-note">Player 2 should look away while the word is being entered.</p>
+        </section>
+
+        <section id="playScreen" class="panel hidden">
+            <h3 id="categoryLabel"></h3>
+            <div style="text-align: center;">
+                <pre id="figure" class="figure"></pre>
+            </div>
+            <div id="wordDisplay" class="word"></div>
+            <p id="livesLabel" class="status"></p>
+            <p id="feedback" class="status"></p>
+
+            <form id="guessForm" class="inline">
+                <input id="letterInput" type="text" maxlength="1" placeholder="Enter a letter" autocomplete="off" required>
+                <button type="submit">Guess</button>
+            </form>
+
+            <h2 id="resultMessage" class="hidden"></h2>
+            <button id="resetGame" type="button">New Game</button>
+        </section>
+
+        <section class="rules">
+            <p>Rules:</p>
+            <p>Player 1 enters a word and category, and Player 2 guesses the word one letter at a time.</p>
+            <p>The player has 5 wrong guesses before the game ends.</p>
+        </section>
+    </main>
+
+    <script>
+        const HANGMAN_STAGES = [
+            " +---+\n |   |\n     |\n     |\n     |\n     |\n=========",
+            " +---+\n |   |\n O   |\n     |\n     |\n     |\n=========",
+            " +---+\n |   |\n O   |\n |   |\n     |\n     |\n=========",
+            " +---+\n |   |\n O   |\n/|\\  |\n     |\n     |\n=========",
+            " +---+\n |   |\n O   |\n/|\\  |\n/    |\n     |\n=========",
+            " +---+\n |   |\n O   |\n/|\\  |\n/ \\  |\n     |\n========="
+        ];
+
+        const state = {
+            size: "17px",
+            dyslexicFont: false,
+            word: "",
+            category: "",
+            dash: [],
+            lives: 5,
+            feedback: "",
+            status: "setup"
+        };
+
+        const elements = {
+            toggleFont: document.getElementById("toggleFont"),
+            sizeChoice: document.getElementById("sizeChoice"),
+            setupScreen: document.getElementById("setupScreen"),
+            playScreen: document.getElementById("playScreen"),
+            wordInput: document.getElementById("wordInput"),
+            categoryInput: document.getElementById("categoryInput"),
+            startGame: document.getElementById("startGame"),
+            categoryLabel: document.getElementById("categoryLabel"),
+            figure: document.getElementById("figure"),
+            wordDisplay: document.getElementById("wordDisplay"),
+            livesLabel: document.getElementById("livesLabel"),
+            feedback: document.getElementById("feedback"),
+            guessForm: document.getElementById("guessForm"),
+            letterInput: document.getElementById("letterInput"),
+            resultMessage: document.getElementById("resultMessage"),
+            resetGame: document.getElementById("resetGame")
+        };
+
+        function applyStyles() {
+            document.body.style.fontSize = state.size;
+            document.body.classList.toggle("dyslexic", state.dyslexicFont);
+            elements.sizeChoice.value = state.size;
+            elements.toggleFont.textContent = state.dyslexicFont ? "Use Default Font" : "Use Dyslexic Font";
+        }
+
+        function updateStatus() {
+            if (state.word && !state.dash.includes("_")) {
+                state.status = "win";
+            } else if (state.lives <= 0) {
+                state.status = "lose";
+            } else if (state.word) {
+                state.status = "play";
+            } else {
+                state.status = "setup";
+            }
+        }
+
+        function render() {
+            applyStyles();
+            updateStatus();
+
+            const wrongGuesses = Math.max(0, 5 - state.lives);
+            elements.setupScreen.classList.toggle("hidden", state.status !== "setup");
+            elements.playScreen.classList.toggle("hidden", state.status === "setup");
+            elements.categoryLabel.textContent = "Category: " + state.category;
+            elements.figure.textContent = HANGMAN_STAGES[Math.min(wrongGuesses, HANGMAN_STAGES.length - 1)];
+            elements.wordDisplay.textContent = state.dash.join(" ");
+            elements.livesLabel.textContent = "Lives left: " + state.lives;
+            elements.feedback.textContent = state.feedback;
+
+            const finished = state.status === "win" || state.status === "lose";
+            elements.guessForm.classList.toggle("hidden", finished);
+            elements.resultMessage.classList.toggle("hidden", !finished);
+
+            if (state.status === "win") {
+                elements.resultMessage.textContent = "YOU WIN!";
+                elements.resultMessage.style.color = "#00ff00";
+            } else if (state.status === "lose") {
+                elements.resultMessage.textContent = "GAME OVER. The word was: " + state.word;
+                elements.resultMessage.style.color = "#ff4040";
+            } else {
+                elements.resultMessage.textContent = "";
+            }
+        }
+
+        function resetGame() {
+            state.word = "";
+            state.category = "";
+            state.dash = [];
+            state.lives = 5;
+            state.feedback = "";
+            state.status = "setup";
+            elements.wordInput.value = "";
+            elements.categoryInput.value = "";
+            elements.letterInput.value = "";
+            render();
+        }
+
+        function startGame() {
+            const word = elements.wordInput.value.trim().toUpperCase();
+            const category = elements.categoryInput.value.trim();
+
+            if (!word || !category) {
+                state.feedback = "Enter both a word and a category.";
+                state.status = "setup";
+                render();
+                return;
+            }
+
+            state.word = word;
+            state.category = category;
+            state.dash = Array.from(word, (char) => char === " " ? " " : "_");
+            state.lives = 5;
+            state.feedback = "Game started. Player 2 can begin guessing.";
+            state.status = "play";
+            elements.wordInput.value = "";
+            elements.categoryInput.value = "";
+            elements.letterInput.value = "";
+            render();
+            elements.letterInput.focus();
+        }
+
+        function handleGuess(event) {
+            event.preventDefault();
+
+            if (state.status !== "play") {
+                return;
+            }
+
+            const letter = elements.letterInput.value.trim().charAt(0).toUpperCase();
+            elements.letterInput.value = "";
+
+            if (!letter) {
+                state.feedback = "Enter a letter.";
+                render();
+                return;
+            }
+
+            if (state.word.includes(letter)) {
+                let revealed = 0;
+
+                for (let index = 0; index < state.word.length; index += 1) {
+                    if (state.word[index] === letter && state.dash[index] === "_") {
+                        state.dash[index] = letter;
+                        revealed += 1;
+                    }
+                }
+
+                state.feedback = revealed > 0 ? letter + " is in the word." : letter + " was already revealed.";
+            } else {
+                state.lives -= 1;
+                state.feedback = letter + " is not in the word.";
+            }
+
+            render();
+            if (state.status === "play") {
+                elements.letterInput.focus();
+            }
+        }
+
+        elements.toggleFont.addEventListener("click", function () {
+            state.dyslexicFont = !state.dyslexicFont;
+            render();
+        });
+
+        elements.sizeChoice.addEventListener("change", function (event) {
+            state.size = event.target.value;
+            render();
+        });
+
+        elements.startGame.addEventListener("click", startGame);
+        elements.guessForm.addEventListener("submit", handleGuess);
+        elements.resetGame.addEventListener("click", resetGame);
+
+        render();
+    </script>
+</body>
+</html>
