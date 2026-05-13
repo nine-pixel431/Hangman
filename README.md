@@ -1,6 +1,6 @@
 # Just Hangman
 
-A simple two-player Hangman game with a minimalist dark navy interface.
+Just a regular hangman game. Thats it.
 
 ## Run the Flask Version
 
@@ -23,9 +23,6 @@ python web_Hangman.py
 http://127.0.0.1:5000
 ```
 
-## Open the Standalone Version
-
-You can also open `index.html` directly in a browser for the standalone version.
 
 ## Files
 
